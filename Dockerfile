@@ -29,11 +29,13 @@ COPY .mvn/ .mvn/
 COPY mvnw mvnw.cmd pom.xml ./
 RUN chmod +x mvnw
 
-# 复制前端构建产物到 static 目录
-COPY --from=frontend-build /app/vue-code/../src/main/resources/static src/main/resources/static/
-
 # 复制后端源码
 COPY src/ src/
+
+# 用前端构建产物覆盖 static 目录
+# 注意：仓库中提交了旧的 static 产物，必须先清空，否则会把新构建的 index.html 覆盖成旧版本
+RUN rm -rf src/main/resources/static
+COPY --from=frontend-build /app/vue-code/../src/main/resources/static src/main/resources/static/
 
 # 构建 JAR（跳过测试）
 RUN ./mvnw clean package -DskipTests

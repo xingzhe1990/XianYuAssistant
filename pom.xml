@@ -184,6 +184,29 @@
                     </excludes>
                 </configuration>
             </plugin>
+            <!-- 构建前校验 JDK 版本：本项目需要 JDK 21，用低版本 JDK 编译只会报出一堆看不懂的语法错误 -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-enforcer-plugin</artifactId>
+                <version>3.5.0</version>
+                <executions>
+                    <execution>
+                        <id>enforce-java-version</id>
+                        <phase>validate</phase>
+                        <goals>
+                            <goal>enforce</goal>
+                        </goals>
+                        <configuration>
+                            <rules>
+                                <requireJavaVersion>
+                                    <version>[21,)</version>
+                                    <message>This project requires JDK 21+. The JDK running Maven is too old. Point JAVA_HOME to a JDK 21 (e.g. D:\Program Files\Eclipse Adoptium\jdk-21.0.13.10002-hotspot), or set Project SDK / Maven Runner JRE to 21 in your IDE.</message>
+                                </requireJavaVersion>
+                            </rules>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
         </plugins>
     </build>
 
