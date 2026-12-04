@@ -5,8 +5,9 @@ FROM node:20-alpine AS frontend-build
 
 WORKDIR /app/vue-code
 
-# 设置 npm 镜像源
-RUN npm config set registry https://registry.npmmirror.com
+# npm 源可配置：国内本地构建默认 npmmirror，CI（GitHub 海外 runner）务必覆盖为官方源
+ARG NPM_REGISTRY=https://registry.npmmirror.com
+RUN npm config set registry ${NPM_REGISTRY}
 
 # 先复制依赖文件，利用缓存
 COPY vue-code/package.json vue-code/package-lock.json ./
@@ -21,8 +22,16 @@ FROM eclipse-temurin:21-jdk-alpine AS backend-build
 
 WORKDIR /app
 
-# 配置阿里云 Maven 镜像
-RUN mkdir -p /root/.m2 && echo '<?xml version="1.0" encoding="UTF-8"?><settings xmlns="http://maven.apache.org/SETTINGS/1.2.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/SETTINGS/1.2.0 https://maven.apache.org/xsd/settings-1.2.0.xsd"><mirrors><mirror><id>aliyun</id><mirrorOf>central</mirrorOf><name>Aliyun Maven</name><url>https://maven.aliyun.com/repository/public</url></mirror></mirrors></settings>' > /root/.m2/settings.xml
+# Maven 源可配置：国内本地构建默认阿里云，CI 覆盖为 Maven Central
+# 传空值 MAVEN_MIRROR= 则不生成 settings.xml，直接走默认中央仓库
+ARG MAVEN_MIRROR=https://maven.aliyun.com/repository/public
+RUN if [ -n "$MAVEN_MIRROR" ]; then \
+        mkdir -p /root/.m2 && \
+        printf '<?xml version="1.0" encoding="UTF-8"?><settings xmlns="http://maven.apache.org/SETTINGS/1.2.0"><mirrors><mirror><id>central-mirror</id><mirrorOf>central</mirrorOf><url>%s</url></mirror></mirrors></settings>\n' "$MAVEN_MIRROR" > /root/.m2/settings.xml && \
+        echo "Maven mirror: $MAVEN_MIRROR"; \
+    else \
+        echo "Maven mirror: default central"; \
+    fi
 
 # 先复制 Maven 配置和 pom.xml，利用缓存
 COPY .mvn/ .mvn/

@@ -24,11 +24,11 @@ env:
 jobs:
   build-and-push:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       # buildx 用于启用 GHA 层缓存，显著加快前端 npm 与 Maven 依赖层
       - name: Set up Docker Buildx
@@ -64,6 +64,11 @@ jobs:
           file: ./Dockerfile
           platforms: linux/amd64
           push: true
+          # 关键：GitHub runner 在海外，必须覆盖 Dockerfile 里默认的国内镜像源，
+          # 否则 npm / Maven 依赖会从国内 CDN 拉取，慢到超时
+          build-args: |
+            NPM_REGISTRY=https://registry.npmjs.org
+            MAVEN_MIRROR=https://repo.maven.apache.org/maven2
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           # 华为 SWR 对带 attestation 的 manifest list 兼容性较差，关闭 provenance
